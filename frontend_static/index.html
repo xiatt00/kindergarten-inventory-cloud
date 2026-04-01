@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>幼兒園用品庫存系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-block">
+        <p class="eyebrow">Kindergarten Inventory</p>
+        <h1>幼兒園用品庫存系統</h1>
+        <p class="brand-copy">以首頁總覽為起點，逐層查看類別、狀態與單一品項細節，讓行政人員操作更直覺。</p>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-link active" data-view-target="overview">首頁總覽</button>
+        <button class="nav-link" data-view-target="list">類別 / 狀態清單</button>
+        <button class="nav-link" data-view-target="detail">品項細節</button>
+        <button class="nav-link" data-view-target="ops">進出入庫與維護</button>
+        <button class="nav-link" data-view-target="guide">規格說明</button>
+      </nav>
+
+      <div class="sidebar-card">
+        <p class="card-label">系統狀態</p>
+        <strong id="storageStatus">本機已儲存</strong>
+        <p id="storageStatusHint" class="muted">資料保存在這台電腦的瀏覽器，適合行政日常單機操作。</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="topbar">
+        <div>
+          <p class="eyebrow">Main Version</p>
+          <h2>首頁總覽 → 類別細項 → 品項細節</h2>
+        </div>
+        <div class="topbar-actions">
+          <button id="goHomeBtn" class="ghost-btn">回首頁</button>
+          <button id="syncGoogleSheetBtn" class="ghost-btn">同步 Google 試算表</button>
+          <button id="openGoogleSheetBtn" class="ghost-btn">開啟 Google 試算表</button>
+          <button id="exportBtn" class="ghost-btn">匯出 JSON 備份</button>
+          <label class="ghost-btn file-label">
+            匯入備份
+            <input id="importInput" type="file" accept=".json">
+          </label>
+          <button id="resetBtn" class="danger-btn">重設為範例資料</button>
+        </div>
+      </section>
+
+      <section id="view-overview" class="view-section active">
+        <section class="panel poster-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Overview</p>
+              <h3>首頁總覽</h3>
+            </div>
+            <p class="muted">首頁只顯示摘要，不直接塞滿所有品項。每個卡片都可以點進去看細項。</p>
+          </div>
+
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="category-grid" id="categoryCards"></div>
+
+          <div class="status-grid" id="statusCards"></div>
+
+          <div class="two-column">
+            <div class="list-panel">
+              <div class="section-head">
+                <h4>清潔用品月底固定發放提醒</h4>
+                <span id="classCountBadge" class="pill">班級數 0</span>
+              </div>
+              <div id="cleaningReminder" class="table-wrap compact"></div>
+            </div>
+            <div class="list-panel">
+              <div class="section-head">
+                <h4>總覽提醒</h4>
+                <span class="pill">快速處理</span>
+              </div>
+              <div id="overviewHighlights" class="summary-stack"></div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-list" class="view-section">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">List View</p>
+              <h3 id="listTitle">類別 / 狀態清單</h3>
+            </div>
+            <div class="inline-filters">
+              <input id="listSearch" type="search" placeholder="搜尋品項名稱 / 編號">
+              <button id="listBackHomeBtn" class="ghost-btn">回首頁總覽</button>
+            </div>
+          </div>
+          <div id="listHint" class="hint-box compact-hint"></div>
+          <div id="listTable" class="table-wrap"></div>
+        </section>
+      </section>
+
+      <section id="view-detail" class="view-section">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Item Detail</p>
+              <h3 id="detailTitle">品項細節</h3>
+            </div>
+            <div class="inline-filters">
+              <button id="detailBackBtn" class="ghost-btn">返回上一層</button>
+              <button id="copyOrderBtn" class="primary-btn">複製下單資訊</button>
+            </div>
+          </div>
+
+          <div id="detailBody" class="detail-layout"></div>
+        </section>
+      </section>
+
+      <section id="view-ops" class="view-section">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Operations</p>
+              <h3>進出入庫與資料維護</h3>
+            </div>
+            <p class="muted">所有庫存由這裡的異動自動回算。品項新增、比價更新、醫藥批次也集中在這裡。</p>
+          </div>
+
+          <div class="ops-grid">
+            <div class="ops-panel">
+              <div class="section-head">
+                <h4 id="itemFormTitle">新增品項</h4>
+                <div class="inline-filters">
+                  <span id="itemEditBadge" class="pill">新增模式</span>
+                  <button id="resetItemFormBtn" class="ghost-btn small-btn">清空</button>
+                </div>
+              </div>
+              <div class="form-grid inventory-grid">
+                <label>品項名稱<input id="itemNameInput" type="text"></label>
+                <label>大分類<select id="itemCategoryInput"></select></label>
+                <label>子分類<input id="itemSubcategoryInput" type="text"></label>
+                <label>次分類<input id="itemDetailInput" type="text"></label>
+                <label>規格/季別<input id="itemSpecInput" type="text"></label>
+                <label>尺寸<input id="itemSizeInput" type="text"></label>
+                <label>單位<input id="itemUnitInput" type="text" placeholder="件 / 盒 / 箱"></label>
+                <label>存放位置<input id="itemLocationInput" type="text"></label>
+                <label>安全庫存下限<input id="itemSafetyLowInput" type="number" min="0" step="1"></label>
+                <label>安全庫存上限<input id="itemSafetyHighInput" type="number" min="0" step="1"></label>
+                <label>期初庫存<input id="itemOpeningStockInput" type="number" min="0" step="1"></label>
+                <label>是否納入比價<select id="itemRequiresQuoteInput"><option value="是">是</option><option value="否">否</option></select></label>
+                <label>採購來源<input id="itemSourceInput" type="text"></label>
+                <label class="wide">備註<input id="itemNoteInput" type="text"></label>
+                <div class="form-actions wide"><button id="addItemBtn" class="primary-btn">新增品項</button></div>
+              </div>
+              <div id="itemAdminTable" class="table-wrap admin-table"></div>
+            </div>
+
+            <div class="ops-panel">
+              <div class="section-head">
+                <h4 id="movementFormTitle">進出入庫紀錄</h4>
+                <div class="inline-filters">
+                  <span id="movementEditBadge" class="pill">新增模式</span>
+                  <button id="resetMovementFormBtn" class="ghost-btn small-btn">清空</button>
+                </div>
+              </div>
+              <div class="form-grid movement-grid">
+                <label>日期<input id="movementDate" type="date"></label>
+                <label>品項<select id="movementItem"></select></label>
+                <label>異動類型<select id="movementType"><option value="進貨">入庫</option><option value="出庫">出庫</option><option value="發放">發放</option><option value="報廢">報廢</option><option value="調整">調整</option></select></label>
+                <label>數量<input id="movementQty" type="number" min="1" step="1"></label>
+                <label>對象 / 用途<input id="movementPurpose" type="text" placeholder="例如：班級 / 員工 / 活動"></label>
+                <label>供應商<input id="movementVendor" type="text"></label>
+                <label>單價<input id="movementUnitPrice" type="number" min="0" step="1"></label>
+                <label>經辦人<input id="movementOperator" type="text"></label>
+                <label class="wide">備註<input id="movementNote" type="text"></label>
+                <div class="form-actions wide"><button id="addMovementBtn" class="primary-btn">新增異動紀錄</button></div>
+              </div>
+              <div id="movementAdminTable" class="table-wrap admin-table"></div>
+            </div>
+
+            <div class="ops-panel">
+              <div class="section-head">
+                <h4 id="quoteFormTitle">比價管理</h4>
+                <div class="inline-filters">
+                  <span id="quoteEditBadge" class="pill">新增模式</span>
+                  <button id="resetQuoteFormBtn" class="ghost-btn small-btn">清空</button>
+                </div>
+              </div>
+              <p class="muted">目前預設只納入清潔用品與總務用品。其他分類可手動勾選後加入。</p>
+              <div class="form-grid price-grid">
+                <label>更新時間<input id="quoteDate" type="date"></label>
+                <label>品項<select id="quoteItem"></select></label>
+                <label>平台名稱<select id="quotePlatform"><option value="酷澎 Coupang">酷澎 Coupang</option><option value="momo">momo</option><option value="PChome">PChome</option><option value="蝦皮">蝦皮</option><option value="其他">其他</option></select></label>
+                <label>商品名稱<input id="quoteProductName" type="text"></label>
+                <label>查價關鍵字<input id="quoteKeyword" type="text"></label>
+                <label class="wide">商品頁連結<input id="quoteLink" type="url" placeholder="https://"></label>
+                <label>報價單位<input id="quoteUnit" type="text"></label>
+                <label>報價<input id="quotePrice" type="number" min="0" step="1"></label>
+                <label>最低採購量<input id="quoteMinQty" type="number" min="0" step="1"></label>
+                <label>交期(天)<input id="quoteLeadTime" type="number" min="0" step="1"></label>
+                <label>運費<input id="quoteShipping" type="number" min="0" step="1"></label>
+                <label class="wide">備註<input id="quoteNote" type="text" placeholder="可先填手動比價資訊，未來可串接自動查價"></label>
+                <div class="form-actions wide"><button id="addQuoteBtn" class="primary-btn">新增比價紀錄</button></div>
+              </div>
+              <div id="quoteAdminTable" class="table-wrap admin-table"></div>
+            </div>
+
+            <div class="ops-panel">
+              <div class="section-head">
+                <h4 id="batchFormTitle">醫藥用品效期</h4>
+                <div class="inline-filters">
+                  <span id="batchEditBadge" class="pill">新增模式</span>
+                  <button id="resetBatchFormBtn" class="ghost-btn small-btn">清空</button>
+                </div>
+              </div>
+              <div class="form-grid medicine-grid">
+                <label>批次編號<input id="batchCode" type="text"></label>
+                <label>品項<select id="batchItem"></select></label>
+                <label>進貨日期<input id="batchReceived" type="date"></label>
+                <label>到期日<input id="batchExpiry" type="date"></label>
+                <label>批次數量<input id="batchQty" type="number" min="1" step="1"></label>
+                <label>已使用量<input id="batchUsed" type="number" min="0" step="1" value="0"></label>
+                <label class="wide">備註<input id="batchNote" type="text"></label>
+                <div class="form-actions wide"><button id="addBatchBtn" class="primary-btn">新增醫藥批次</button></div>
+              </div>
+              <div id="batchAdminTable" class="table-wrap admin-table"></div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-guide" class="view-section">
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Guide</p>
+              <h3>版本說明與模組規劃</h3>
+            </div>
+            <p class="muted">這一版以你最新需求為主，整理成首頁總覽、清單、細節與後續擴充方向。</p>
+          </div>
+          <div id="guideContent" class="guide-content"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
